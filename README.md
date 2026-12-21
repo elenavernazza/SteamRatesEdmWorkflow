@@ -16,6 +16,7 @@ comparisons.
 
 Contents: [Setup](#setup) · [Quick start](#quick-start-rates-from-existing-ntuples) ·
 [Full workflow, step by step](#full-workflow-step-by-step-re-run-a-menu-on-data) ·
+[Phase-2 MC](#phase-2-mc-produce-trigger-ntuples-and-measure-rates) ·
 [Documentation](#documentation) · [Repository layout](#repository-layout) · [ToDo](#todo)
 
 ## Setup
@@ -31,7 +32,8 @@ cd SteamRatesEdmWorkflow
 ./steamrates --help                 # lists the commands
 ```
 
-No `scram b` is needed (pure Python). Every command runs inside `cmsenv`, from the repository root:
+For Phase-2 studies use the Phase-2 release of your menu instead (for example `CMSSW_20_1_0_pre6`,
+see [Phase-2 MC](#phase-2-mc-produce-trigger-ntuples-and-measure-rates)). No `scram b` is needed (pure Python). Every command runs inside `cmsenv`, from the repository root:
 `./steamrates <command> [options]`, and `./steamrates <command> --help` lists its options. The
 counting itself needs only uproot, awkward, numpy and scipy from the CMSSW Python, no PyROOT/FWLite.
 
@@ -172,6 +174,227 @@ bunches (example: `configs/rates_Phase2_TTbar.yaml`).
 
 Definitions (categories, pure-rate references, split datasets, excluded paths) are in
 [docs/WORKFLOW.md](docs/WORKFLOW.md#8-merge-from-partial-results-to-rates).
+
+## Full workflow for Phase-2: produce NanoAOD and measure rates on MC
+
+Phase-2 rates are estimated from the following MC samples: QCD in pT bins, W+jets, Drell-Yan. The L1 and HLT menu under study are re-run starring from the fall26 MC sample campaign (GEN-SIM-DIGI-RAW files) to produce NanoAOD skims where only the trigger bits are kept. Each sample is then normalized with its cross section to the target luminosity (7.5e34 = ultimate HL-LHC).
+
+The example uses the `Phase2Fall26DIGI` samples reprocessed with `CMSSW_20_1_0_pre6`. The Phase-2 HLT menu (`HLT:@relvalRun4`) and the latest L1 menu (`v0p0_2026`) are used.
+
+### 0. Grid proxy
+Prepare a proxy certificate readable by the batch nodes (the jobs read the RAW files via xrootd, and the file lists come from DAS):
+
+```bash
+voms-proxy-init --voms cms --valid 192:00 --out /afs/cern.ch/user/<l>/<user>/private/x509up
+export X509_USER_PROXY=/afs/cern.ch/user/<l>/<user>/private/x509up
+```
+
+### 1. CMSSW area with the latest L1+HLT menu.
+Install the CMSSW area with the latest developments you want to test (skip `git cms-rebase-topic` if you want the clean CMSSW environment):
+
+```bash
+mkdir -p $BASE && cd $BASE
+cmsrel CMSSW_20_1_0_pre6
+cd CMSSW_20_1_0_pre6/src && cmsenv
+git cms-init
+git cms-rebase-topic <github-user>:<branch>
+scram b -j 8
+```
+
+### 2. File lists of the samples
+Define the list of samples from DAS, one text file per sample with one RAW file per line (one production job per line):
+
+```bash
+dasgoclient --query="file dataset=/QCD_Pt-15to20_EMEnriched_TuneCP5_14TeV_pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v2/GEN-SIM-DIGI-RAW" &> QCD_Pt-15to20_EMEnriched_TuneCP5_14TeV_pythia8.txt
+dasgoclient --query="file dataset=/QCD_Pt-20To30_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v1/GEN-SIM-DIGI-RAW" &> QCD_Pt-20To30_TuneCP5_14TeV-pythia8.txt
+dasgoclient --query="file dataset=/QCD_Pt-30To50_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v1/GEN-SIM-DIGI-RAW" &> QCD_Pt-30To50_TuneCP5_14TeV-pythia8.txt
+dasgoclient --query="file dataset=/QCD_Pt-50To80_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v1/GEN-SIM-DIGI-RAW" &> QCD_Pt-50To80_TuneCP5_14TeV-pythia8.txt
+dasgoclient --query="file dataset=/QCD_Pt-80To120_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v1/GEN-SIM-DIGI-RAW" &> QCD_Pt-80To120_TuneCP5_14TeV-pythia8.txt
+dasgoclient --query="file dataset=/QCD_Pt-120To170_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v1/GEN-SIM-DIGI-RAW" &> QCD_Pt-120To170_TuneCP5_14TeV-pythia8.txt
+dasgoclient --query="file dataset=/QCD_Pt-170To300_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v1/GEN-SIM-DIGI-RAW" &> QCD_Pt-170To300_TuneCP5_14TeV-pythia8.txt
+dasgoclient --query="file dataset=/QCD_Pt-300To470_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v1/GEN-SIM-DIGI-RAW" &> QCD_Pt-300To470_TuneCP5_14TeV-pythia8.txt
+dasgoclient --query="file dataset=/QCD_Pt-470To600_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v1/GEN-SIM-DIGI-RAW" &> QCD_Pt-470To600_TuneCP5_14TeV-pythia8.txt
+dasgoclient --query="file dataset=/QCD_Pt-600ToInf_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v1/GEN-SIM-DIGI-RAW" &> QCD_Pt-600ToInf_TuneCP5_14TeV-pythia8.txt
+dasgoclient --query="file dataset=/WJetsToLNu_TuneCP5_14TeV-amcatnloFXFX-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v3/GEN-SIM-DIGI-RAW" &> WJetsToLNu_TuneCP5_14TeV-amcatnloFXFX-pythia8.txt
+dasgoclient --query="file dataset=/DYToLL_M-10To50_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1-v1/GEN-SIM-DIGI-RAW" &> DYToLL_M-10To50_TuneCP5_14TeV-pythia8.txt
+dasgoclient --query="file dataset=/DYToLL_M-50_TuneCP5_14TeV-pythia8/Phase2Fall26DIGI-PU200_200X_mcRun4_realistic_v1_ext1-v1/GEN-SIM-DIGI-RAW" &> DYToLL_M-50_TuneCP5_14TeV-pythia8.txt
+```
+
+### 3. Pack the CMSSW area
+Pack the CMSSW folder and put the tarball on EOS, where the jobs fetch it:
+
+```bash
+cd $BASE
+tar -czf Prod_CMSSW_20_1_0_pre6.tgz CMSSW_20_1_0_pre6
+mkdir -p $OUT/CondorConfig
+cp Prod_CMSSW_20_1_0_pre6.tgz $OUT/CondorConfig/
+```
+
+Make a new tarball (with a new name) whenever the menu changes.
+
+### 4. Prepare `$BASE/production/submit.sh`
+The job script processes the RAW file on line `<job index> + 1` of the file list and names the output after that file (`<uuid>.root`). Take the script below: 
+
+```bash
+#!/bin/bash
+# Arguments: <job index> <file list> <output xrootd URL> <tarball>
+set -e
+JOB=$1; FILELIST=$2; OUTPUT=$3; TARBALL=$4
+export SCRAM_ARCH=el9_amd64_gcc14          # the architecture of the release (echo $SCRAM_ARCH in the area)
+source /cvmfs/cms.cern.ch/cmsset_default.sh
+tar -xzf "$TARBALL"
+cd CMSSW_*/src && scram b ProjectRename && eval "$(scramv1 runtime -sh)" && cd ../..
+
+inputFile=$(sed -n "$((JOB + 1))p" "$FILELIST")
+echo "Job $JOB, input file: $inputFile"
+
+cmsDriver.py step2 --processName=HLTX -n -1 --nThreads 4 \
+    -s L1TrackTrigger,L1,L1P2GT:v0p0_2026,HLT:@relvalRun4,VALIDATION:@hltValidation,NANO:@Phase2HLTVal+@Phase2L1DPG \
+    --procModifiers nano_l1_hlt \
+    --conditions auto:phase2_realistic_T35 \
+    --inputCommands='keep *, drop *_hlt*_*_HLT' \
+    --datatier NANOAODSIM --eventcontent NANOAODSIM \
+    --geometry ExtendedRun4D128 --era Phase2C26I13M9 \
+    --customise HLTrigger/Configuration/customizeHLTforCMSSW.customizeHLTforL1P2GTv0p0_2026,SLHCUpgradeSimulations/Configuration/aging.customise_aging_1000,Configuration/DataProcessing/Utils.addMonitoring,L1Trigger/Configuration/customisePhase2TTOn110.customisePhase2TTOn110 \
+    --customise_commands='process.hltTriggerObjP4Table.triggerEvent=cms.InputTag("hltTriggerSummaryAOD","","@currentProcess"); process.l1tSC8PFL1PuppiEmulator.doMass = cms.bool(True); process.l1tSC8PFL1PuppiCorrectedEmulator.doMass = cms.bool(True); process.NANOAODSIMoutput.outputCommands = cms.untracked.vstring("drop *", "keep edmTriggerResults_TriggerResults__HLTX", "keep edmTriggerResults_l1tP2GTTrigConvert__HLTX", "keep nanoaodFlatTable_hltTriggerObjP4Table_*_*", "keep nanoaodUniqueString_nanoMetadata_*_*");' \
+    --filein "root://cms-xrd-global.cern.ch/$inputFile" --fileout file:step2.root \
+    --python_filename rerun_L1_HLT_NANO_cfg.py --no_exec
+cmsRun rerun_L1_HLT_NANO_cfg.py
+
+xrdcp -f step2.root "$OUTPUT/$(basename "$inputFile")"
+```
+
+The `cmsDriver.py` options must match the samples (geometry, era, conditions) and the menu (the `-s` steps, the L1 menu and its customisation). To test the script on lxplus before submitting, run it in an empty directory with the tarball and the file list, after changing `cmsRun` to `cmsRun -n 10`.
+
+To reduce the output size, the NanoAOD output sample is here configured to only keep the L1/HLT trigger flags and the TriggerObject with the customisation:
+```
+process.NANOAODSIMoutput.outputCommands = cms.untracked.vstring("drop *", "keep edmTriggerResults_TriggerResults__HLTX", "keep edmTriggerResults_l1tP2GTTrigConvert__HLTX", "keep nanoaodFlatTable_hltTriggerObjP4Table_*_*", "keep nanoaodUniqueString_nanoMetadata_*_*");'
+```
+Rempve it if you want to also save all the L1 and HLT objects (not required for the rate estimate studies).
+
+### 5. Prepare `$BASE/production/submit.jdl`
+
+The submission script defines the condor submission settings.
+
+```text
+universe                = vanilla
+executable              = submit.sh
+tarball                 = Prod_CMSSW_20_1_0_pre6.tgz
+arguments               = $(Process) $(filelist) $(output) $(tarball)
+should_transfer_files   = YES
+transfer_input_files    = root://eosuser.cern.ch/<$OUT>/CondorConfig/$(tarball), $(filelist)
+transfer_output_files   = ""
+when_to_transfer_output = ON_EXIT
+x509userproxy           = $ENV(X509_USER_PROXY)
+output                  = logs/$(filelist).$(Process).out
+error                   = logs/$(filelist).$(Process).err
+log                     = logs/$(filelist).log
+request_cpus            = 4
+request_memory          = 8 GB
++MaxRuntime             = 14400
++REQUIRED_OS            = "el9"
+queue $(njobs)
+```
+
+Write the EOS path of step 3 in place of `<$OUT>` (condor does not read shell variables here). The `request_cpus` must match `--nThreads` in `submit.sh`.
+
+The file list, output directory, number of jobs, and CMSSW tarball are given on the `condor_submit` command line.
+
+### 6. Submit to condor
+
+```bash
+cd $BASE/production && mkdir -p logs
+XRD=root://eoscms.cern.ch/$OUT      # root://eosuser.cern.ch/$OUT for an $OUT under /eos/user
+
+mkdir -p \
+  $OUT/QCD_Pt-15to20_EMEnriched_TuneCP5_14TeV_pythia8/OutNano \
+  $OUT/QCD_Pt-20To30_TuneCP5_14TeV-pythia8/OutNano \
+  $OUT/QCD_Pt-30To50_TuneCP5_14TeV-pythia8/OutNano \
+  $OUT/QCD_Pt-50To80_TuneCP5_14TeV-pythia8/OutNano \
+  $OUT/QCD_Pt-80To120_TuneCP5_14TeV-pythia8/OutNano \
+  $OUT/QCD_Pt-120To170_TuneCP5_14TeV-pythia8/OutNano \
+  $OUT/QCD_Pt-170To300_TuneCP5_14TeV-pythia8/OutNano \
+  $OUT/QCD_Pt-300To470_TuneCP5_14TeV-pythia8/OutNano \
+  $OUT/QCD_Pt-470To600_TuneCP5_14TeV-pythia8/OutNano \
+  $OUT/QCD_Pt-600ToInf_TuneCP5_14TeV-pythia8/OutNano \
+  $OUT/WJetsToLNu_TuneCP5_14TeV-amcatnloFXFX-pythia8/OutNano \
+  $OUT/DYToLL_M-10To50_TuneCP5_14TeV-pythia8/OutNano \
+  $OUT/DYToLL_M-50_TuneCP5_14TeV-pythia8/OutNano
+
+condor_submit submit.jdl filelist=QCD_Pt-15to20_EMEnriched_TuneCP5_14TeV_pythia8.txt output=$XRD/QCD_Pt-15to20_EMEnriched_TuneCP5_14TeV_pythia8/OutNano njobs=$(wc -l < QCD_Pt-15to20_EMEnriched_TuneCP5_14TeV_pythia8.txt)
+condor_submit submit.jdl filelist=QCD_Pt-20To30_TuneCP5_14TeV-pythia8.txt output=$XRD/QCD_Pt-20To30_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < QCD_Pt-20To30_TuneCP5_14TeV-pythia8.txt)
+condor_submit submit.jdl filelist=QCD_Pt-30To50_TuneCP5_14TeV-pythia8.txt output=$XRD/QCD_Pt-30To50_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < QCD_Pt-30To50_TuneCP5_14TeV-pythia8.txt)
+condor_submit submit.jdl filelist=QCD_Pt-50To80_TuneCP5_14TeV-pythia8.txt output=$XRD/QCD_Pt-50To80_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < QCD_Pt-50To80_TuneCP5_14TeV-pythia8.txt)
+condor_submit submit.jdl filelist=QCD_Pt-80To120_TuneCP5_14TeV-pythia8.txt output=$XRD/QCD_Pt-80To120_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < QCD_Pt-80To120_TuneCP5_14TeV-pythia8.txt)
+condor_submit submit.jdl filelist=QCD_Pt-120To170_TuneCP5_14TeV-pythia8.txt output=$XRD/QCD_Pt-120To170_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < QCD_Pt-120To170_TuneCP5_14TeV-pythia8.txt)
+condor_submit submit.jdl filelist=QCD_Pt-170To300_TuneCP5_14TeV-pythia8.txt output=$XRD/QCD_Pt-170To300_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < QCD_Pt-170To300_TuneCP5_14TeV-pythia8.txt)
+condor_submit submit.jdl filelist=QCD_Pt-300To470_TuneCP5_14TeV-pythia8.txt output=$XRD/QCD_Pt-300To470_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < QCD_Pt-300To470_TuneCP5_14TeV-pythia8.txt)
+condor_submit submit.jdl filelist=QCD_Pt-470To600_TuneCP5_14TeV-pythia8.txt output=$XRD/QCD_Pt-470To600_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < QCD_Pt-470To600_TuneCP5_14TeV-pythia8.txt)
+condor_submit submit.jdl filelist=QCD_Pt-600ToInf_TuneCP5_14TeV-pythia8.txt output=$XRD/QCD_Pt-600ToInf_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < QCD_Pt-600ToInf_TuneCP5_14TeV-pythia8.txt)
+condor_submit submit.jdl filelist=WJetsToLNu_TuneCP5_14TeV-amcatnloFXFX-pythia8.txt output=$XRD/WJetsToLNu_TuneCP5_14TeV-amcatnloFXFX-pythia8/OutNano njobs=$(wc -l < WJetsToLNu_TuneCP5_14TeV-amcatnloFXFX-pythia8.txt)
+condor_submit submit.jdl filelist=DYToLL_M-10To50_TuneCP5_14TeV-pythia8.txt output=$XRD/DYToLL_M-10To50_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < DYToLL_M-10To50_TuneCP5_14TeV-pythia8.txt)
+condor_submit submit.jdl filelist=DYToLL_M-50_TuneCP5_14TeV-pythia8.txt output=$XRD/DYToLL_M-50_TuneCP5_14TeV-pythia8/OutNano njobs=$(wc -l < DYToLL_M-50_TuneCP5_14TeV-pythia8.txt)
+
+condor_q
+```
+
+Each job processes one RAW file at pileup 200, which takes hours: raise `+MaxRuntime` if jobs are killed. When a cluster has finished, resubmit only the files without an output:
+
+```bash
+sample=DYToLL_M-50_TuneCP5_14TeV-pythia8
+ls $OUT/$sample/OutNano > done.txt
+grep -v -F -f done.txt $sample.txt > ${sample}_missing.txt
+condor_submit submit.jdl filelist=${sample}_missing.txt output=$XRD/$sample/OutNano njobs=$(wc -l < ${sample}_missing.txt)
+```
+
+### 7. Catalog entries
+
+Prepare a list for the re-processed files in [sample_catalog/Phase2.yaml](sample_catalog/Phase2.yaml). Each sample needs a RAW entry (the original dataset and its normalization) and an ntuples entry (the produced files).
+
+```yaml
+raw:
+  DYToLL_M-50_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 DYToLL_M-50, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/DYToLL_M-50_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1_ext1-v1/"]
+    normalization: {mode: cross_section, xsec_pb: 5.795, filter_eff: 1.0, target_lumi: 7.5}
+
+ntuples:
+  Phase2_DYToLL_M_50:
+    raw: DYToLL_M-50_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [<$OUT>/DYToLL_M-50_TuneCP5_14TeV-pythia8/OutNano/*.root]
+    process: HLTX                 # --processName of the production
+    l1_process: HLTX
+    hlt_menu: null                # menu built in python, no ConfDB name
+    global_tag: auto:phase2_realistic_T35
+    complete: true                # every file of the dataset was processed
+```
+
+Use the cross section (and filter efficiency) of the generated sample. Set `complete: true` only when every file of the list has an output; otherwise the rate is scaled by the wrong number of generated events.
+
+Prepare a config file for each sample inside the [configs](configs) folder:
+
+```yaml
+# configs/rates_Phase2_DYToLL_M_50.yaml
+name: rates_Phase2_DYToLL_M_50
+input:
+  ntuples: Phase2_DYToLL_M_50
+jobs: {events_per_job: 1000}
+```
+
+### 8. Measure the rates
+
+Run the `./steamrates` event counting for each sample.
+
+```bash
+cd <path to>/SteamRatesEdmWorkflow
+for s in DYToLL_M_50 DYToLL_M_10To50 WJetsToLNu QCD_Pt_20To30; do       # ... all the samples
+  ./steamrates run configs/rates_Phase2_$s.yaml -w /eos/user/<l>/<user>/steamrates/work/Phase2_$s
+done
+```
+
+Combining work dirs is not implemented yet. Samples that do not overlap in phase space (for example the pT bins of QCD, or the two DY mass ranges) are normalized to the same `target_lumi`, so their rates add up: sum the `rate_hz` columns of `results/paths_hlt.csv` of the work dirs, and add the `rate_err_hz` columns in quadrature.
 
 ## Documentation
 

@@ -7,10 +7,75 @@ raw:
   Phase2_TTbar_14TeV:
     type: mc
     description: 14 TeV Pythia8 ttbar, Phase-2 (GT 150X_mcRun4_realistic_v1), original DIGI-RAW step
-    inputs: []        # TODO: location of the RAW (step-2) files
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/DYToLL_M-10To50/OutNano/step2*.root]        # TODO: location of the RAW (step-2) files
     # 984.5 pb = inclusive ttbar at 14 TeV, NNLO+NNLL (Top LHC WG, mt = 172.5 GeV).
     # Check that the sample is inclusive (no decay or generator filter).
     normalization: {mode: cross_section, xsec_pb: 984.5, filter_eff: 1.0, target_lumi: 7.5}
+  DYToLL_M-50_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 DYToLL_M-50, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/DYToLL_M-50_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1_ext1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 5.795, filter_eff: 1.0, target_lumi: 7.5}
+  DYToLL_M-10To50_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 DYToLL_M-10To50, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/DYToLL_M-10To50_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 0.1688, filter_eff: 1.0, target_lumi: 7.5}
+  WJetsToLNu_TuneCP5_14TeV-amcatnloFXFX-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 WJetsToLNu, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/WJetsToLNu_TuneCP5_14TeV-amcatnloFXFX-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v3/"] 
+    normalization: {mode: cross_section, xsec_pb: 0.5699, filter_eff: 1.0, target_lumi: 7.5}
+  QCD_Pt-15To20_EMEnriched_TuneCP5_14TeV_pythia8:
+    type: mc
+    description: 14 TeV Pythia8 QCD_Pt-15to20, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/QCD_Pt-15to20_EMEnriched_TuneCP5_14TeV_pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v2/"] 
+    normalization: {mode: cross_section, xsec_pb: 923300.0, filter_eff: 1.0, target_lumi: 7.5}
+  QCD_Pt-20To30_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 QCD_Pt-20to30, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/QCD_Pt-20To30_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 436000.0, filter_eff: 1.0, target_lumi: 7.5}
+  QCD_Pt-30To50_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 QCD_Pt-30to50, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/QCD_Pt-30To50_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 118400.0, filter_eff: 1.0, target_lumi: 7.5}
+  QCD_Pt-50To80_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 QCD_Pt-50to80, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/QCD_Pt-50To80_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 17650.0, filter_eff: 1.0, target_lumi: 7.5}
+  QCD_Pt-80To120_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 QCD_Pt-80to120, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/QCD_Pt-80To120_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 2671.0, filter_eff: 1.0, target_lumi: 7.5}
+  QCD_Pt-120To170_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 QCD_Pt-120to170, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/QCD_Pt-120To170_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 469.7, filter_eff: 1.0, target_lumi: 7.5}
+  QCD_Pt-170To300_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 QCD_Pt-170to300, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/QCD_Pt-170To300_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 121.7, filter_eff: 1.0, target_lumi: 7.5}
+  QCD_Pt-300To470_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 QCD_Pt-300to470, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/QCD_Pt-300To470_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 8.251, filter_eff: 1.0, target_lumi: 7.5}
+  QCD_Pt-470To600_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 QCD_Pt-470to600, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/QCD_Pt-470To600_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 0.6864, filter_eff: 1.0, target_lumi: 7.5}
+  QCD_Pt-600ToInf_TuneCP5_14TeV-pythia8:
+    type: mc
+    description: 14 TeV Pythia8 QCD_Pt-600ToInf, Phase-2 (GT auto:phase2_realistic_T35), original DIGI-RAW step
+    inputs: ["/store/mc/Phase2Fall26DIGI/QCD_Pt-600ToInf_TuneCP5_14TeV-pythia8/GEN-SIM-DIGI-RAW/PU200_200X_mcRun4_realistic_v1-v1/"] 
+    normalization: {mode: cross_section, xsec_pb: 0.2448, filter_eff: 1.0, target_lumi: 7.5}
 
 ntuples:
   Phase2_TTbar_14TeV_STEAMtemp_default:
@@ -23,3 +88,98 @@ ntuples:
     produced_by: first common-format test ntuples (L1 + HLT + NanoAOD re-run)
     complete: true
     notes: 90 files x 100 events. No genWeight, no L1 seed bits yet.
+  Phase2_DYToLL_M_50:
+    raw: DYToLL_M-50_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/DYToLL_M-50/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    hlt_menu: null
+    global_tag: auto:phase2_realistic_T35
+    produced_by: first common format ntuples with only HLT and L1 flags
+    complete: true
+    notes: 50 files x 1000 events. No genWeight.
+  Phase2_DYToLL_M_10To50:
+    raw: DYToLL_M-10To50_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/DYToLL_M-10To50/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_WJetsToLNu:
+    raw: WJetsToLNu_TuneCP5_14TeV-amcatnloFXFX-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/WJetsToLNu/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_QCD_Pt_15To20_EMEnriched:
+    raw: QCD_Pt-15To20_EMEnriched_TuneCP5_14TeV_pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/QCD_Pt-15to20_EMEnriched/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_QCD_Pt_20To30:
+    raw: QCD_Pt-20To30_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/QCD_Pt-20To30/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_QCD_Pt_30To50:
+    raw: QCD_Pt-30To50_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/QCD_Pt-30To50/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_QCD_Pt_50To80:
+    raw: QCD_Pt-50To80_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/QCD_Pt-50To80/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_QCD_Pt_80To120:
+    raw: QCD_Pt-80To120_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/QCD_Pt-80To120/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_QCD_Pt_120To170:
+    raw: QCD_Pt-120To170_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/QCD_Pt-120To170/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_QCD_Pt_170To300:
+    raw: QCD_Pt-170To300_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/QCD_Pt-170To300/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_QCD_Pt_300To470:
+    raw: QCD_Pt-300To470_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/QCD_Pt-300To470/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_QCD_Pt_470To600:
+    raw: QCD_Pt-470To600_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/QCD_Pt-470To600/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true
+  Phase2_QCD_Pt_600ToInf:
+    raw: QCD_Pt-600ToInf_TuneCP5_14TeV-pythia8
+    format: nano
+    inputs: [/eos/cms/store/group/tsg/Scouting/NanoProdRate/QCD_Pt-600ToInf/OutNano/step2*.root]
+    process: HLTX
+    l1_process: HLTX
+    complete: true

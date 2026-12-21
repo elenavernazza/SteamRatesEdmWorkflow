@@ -1,0 +1,5 @@
+# Phase-2 rate study with the re-run menu (process HLTX), scaled to 7.5e34.
+name: rates_Phase2_QCD_Pt_300To470
+input:
+  ntuples: Phase2_QCD_Pt_300To470
+jobs: {events_per_job: 100}

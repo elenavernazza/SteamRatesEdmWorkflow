@@ -1,0 +1,5 @@
+# Phase-2 rate study with the re-run menu (process HLTX), scaled to 7.5e34.
+name: rates_Phase2_WJetsToLNu
+input:
+  ntuples: Phase2_WJetsToLNu
+jobs: {events_per_job: 100}

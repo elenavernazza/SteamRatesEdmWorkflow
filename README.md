@@ -368,10 +368,14 @@ ntuples:
     l1_process: HLTX
     hlt_menu: null                # menu built in python, no ConfDB name
     global_tag: auto:phase2_realistic_T35
-    complete: true                # every file of the dataset was processed
+    complete: true                # required key; only used for data (lumi sections)
 ```
 
-Use the cross section (and filter efficiency) of the generated sample. Set `complete: true` only when every file of the list has an output; otherwise the rate is scaled by the wrong number of generated events.
+Use the cross section (and filter efficiency) of the generated sample. These ntuples keep every
+processed event and have no `genEventCount`, so the normalization divides by the number of counted
+events: rates can be measured while some production jobs are missing (only the statistics are
+lower), as long as every output file was written completely. Output files that arrive after
+`prepare` are not counted: use a new work dir to include them.
 
 Prepare a config file for each sample inside the [configs](configs) folder:
 

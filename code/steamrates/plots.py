@@ -123,8 +123,9 @@ class Overlap:
         return m[np.ix_(idx, idx)]
 
     def fraction_of_row(self, names):
-        """M[i, j] = fraction of the events of names[i] in which names[j] also fired."""
-        m = self.submatrix(names)
+        """M[i, j] = fraction of the rate of names[i] in which names[j] also fired (rates, not counts:
+        in combined MC samples events have different weights)."""
+        m = self.submatrix(names, "rate")
         d = np.diag(m).copy()
         return np.divide(m, d[:, None], out=np.zeros_like(m), where=d[:, None] > 0)
 

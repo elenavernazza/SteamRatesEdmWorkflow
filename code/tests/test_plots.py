@@ -30,7 +30,7 @@ def test_plots_smoke(catalog_dir, write_config, tmp_path):
     ov = res.overlap("paths")
     a, b = ov.row_index["HLT_A"], ov.row_index["HLT_B"]
     frac = ov.fraction_of_row(["HLT_A", "HLT_B"])
-    assert np.isclose(frac[0, 1], ov.count[a, b] / ov.count[a, a]) and np.isclose(frac[1, 0], ov.count[a, b] / ov.count[b, b])
+    assert np.isclose(frac[0, 1], ov.rate[a, b] / ov.rate[a, a]) and np.isclose(frac[1, 0], ov.rate[a, b] / ov.rate[b, b])
     partners = plots.path_partners(res, "HLT_A", categories=None)
     assert partners[0][0] == "HLT_B" and np.isclose(partners[0][1], ov.rate[a, b])
 

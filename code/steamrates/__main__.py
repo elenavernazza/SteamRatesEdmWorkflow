@@ -7,6 +7,7 @@ Commands:
     testjob   run one ntuple production job on a few events (input.produce)
     status    done / failed / invalid / missing jobs of a work dir
     merge     partial results -> normalized rates (JSON + CSV in WORKDIR/results)
+    combine   add up the merged results of several MC samples (QCD pT bins, DY, W, ...)
     plots     tables and figures of the merged results (PNG + PDF in WORKDIR/plots)
     catalog   browse the sample catalog (list, show ID)
     filelist  RAW files of datasets with their lumi sections, from DAS (standalone)
@@ -26,6 +27,7 @@ COMMANDS = {
     "testjob": "steamrates.production.produce:main_testjob",
     "status": "steamrates.jobs.status",
     "merge": "steamrates.merging.merge",
+    "combine": "steamrates.merging.combine",
     "plots": "steamrates.plots",
     "catalog": "steamrates.setup.catalog",
     "filelist": "steamrates.production.filelist",

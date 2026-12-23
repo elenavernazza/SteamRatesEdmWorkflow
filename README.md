@@ -398,7 +398,16 @@ for s in DYToLL_M_50 DYToLL_M_10To50 WJetsToLNu QCD_Pt_20To30; do       # ... al
 done
 ```
 
-Combining work dirs is not implemented yet. Samples that do not overlap in phase space (for example the pT bins of QCD, or the two DY mass ranges) are normalized to the same `target_lumi`, so their rates add up: sum the `rate_hz` columns of `results/paths_hlt.csv` of the work dirs, and add the `rate_err_hz` columns in quadrature.
+### 9. Combine the samples
+
+The samples are disjoint sets of events normalized to the same `target_lumi`, so their rates add up. `combine` sums the merged results of the work dirs: path and seed rates, pure rates, totals and overlap matrices (matched by name), with the uncertainties added in quadrature and the fractions recomputed.
+
+```bash
+./steamrates combine /eos/user/<l>/<user>/steamrates/work/Phase2_* -o /eos/user/<l>/<user>/steamrates/work/Phase2_MC_combined
+./steamrates plots /eos/user/<l>/<user>/steamrates/work/Phase2_MC_combined
+```
+
+The output is `<output>/results/`, in the same format as `merge`, plus `samples.csv` (normalization and totals of each sample) and `paths_hlt_by_sample.csv` (the rate of every HLT path in every sample). It stops if the samples differ in normalization mode, `target_lumi` or merge settings, or if a sample is given twice. To change the merge settings (for example `merge.exclude`), re-merge every sample with the same settings first. Samples with missing jobs need `--allow-incomplete`.
 
 ## Documentation
 

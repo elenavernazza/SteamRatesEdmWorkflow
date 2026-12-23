@@ -43,31 +43,21 @@ import matplotlib.pyplot as plt                       # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 from matplotlib.patches import Rectangle               # noqa: E402
 
+import mplhep as hep
+plt.style.use(hep.style.CMS)
+
 # ---- style ------------------------------------------------------------------------------------------
 # Colours: a validated categorical palette (blue/orange/aqua pass all pairwise colour-vision checks);
 # the low-contrast aqua always comes with a text label. Sequential matrices: one blue ramp.
 INK, INK2, MUTED = "#0b0b0b", "#52514e", "#898781"
 GRID, AXIS, ZEBRA, SURFACE = "#e1e0d9", "#c3c2b7", "#f4f4f1", "#ffffff"
 CATEGORY_COLORS = {"standard": "#2a78d6", "parking": "#eb6834", "scouting": "#1baf7a",
-                   "other": "#898781", "none": "#c3c2b7", "dataset_path": "#c3c2b7"}
+                   "other": "#898781", "none": "#c3c2b7", "dataset_path": "#c3c2b7", "all": "#941fd2"}
 CATEGORY_ORDER = ("standard", "parking", "scouting", "other", "none")
 BLUE_DARK, BLUE_LIGHT = "#256abf", "#9ec5f4"
 SEQ_RAMP = ["#ffffff", "#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
 SEQ_CMAP = LinearSegmentedColormap.from_list("steamrates_blue", SEQ_RAMP)
 SATURATED = 0.99            # fraction of the input above which an item is left out (see module doc)
-
-
-def _style():
-    plt.rcParams.update({
-        "font.family": "DejaVu Sans", "font.size": 9, "text.color": INK,
-        "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "axes.titlesize": 11, "axes.titleweight": "bold",
-        "axes.titlelocation": "left", "axes.titlecolor": INK, "axes.spines.top": False,
-        "axes.spines.right": False, "axes.facecolor": SURFACE, "figure.facecolor": SURFACE,
-        "xtick.color": INK2, "ytick.color": INK2, "xtick.labelsize": 8, "ytick.labelsize": 8,
-        "grid.color": GRID, "grid.linewidth": 0.6, "legend.frameon": False, "legend.fontsize": 8,
-        "savefig.facecolor": SURFACE, "pdf.fonttype": 42,
-    })
-
 
 def fmt_rate(x):
     """Rate in Hz with a sensible number of digits: 9,312 / 377.2 / 6.13 / 0.53."""
@@ -170,17 +160,15 @@ class Results:
         s = self.summary
         nt = s.get("input", {}).get("ntuples", {})
         norm = s.get("normalization", {})
-        parts = [s.get("measurement", "")]
+        parts = [f"{s.get('events', {}).get('selected', 0):,} events"]
         if nt.get("hlt_menu"):
             parts.append(nt["hlt_menu"])
         if norm.get("mode") == "data":
-            parts.append(f"L = {norm.get('target_lumi')}e34")
+            parts.append(rf"Luminosity = {norm.get('target_lumi')} $\times 10^{{34}}$ $cm^{{-2}}$ $s^{{-1}}$")
             parts.append(f"{norm.get('n_ls')} LS")
         elif norm.get("target_lumi"):
-            parts.append(f"L = {norm.get('target_lumi')}e34")
-        parts.append(f"{s.get('events', {}).get('selected', 0):,} events")
-        return "  ·  ".join(str(p) for p in parts if p)
-
+            parts.append(rf"Luminosity = {norm.get('target_lumi')} $\times 10^{{34}}$ $cm^{{-2}}$ $s^{{-1}}$")
+        return "\n".join(str(p) for p in parts if p)
 
 # ---- generic pieces ---------------------------------------------------------------------------------
 def _titles(fig, title, subtitle, top_in, height_in):
@@ -306,38 +294,42 @@ def fig_top_groups(res, level="datasets", n=10, categories=None):
 
 
 # ---- bar charts -----------------------------------------------------------------------------------------
-TOTALS_SHOWN = [("all_datasets", "all datasets (written)"), ("physics", "physics (std + parking + scouting)"),
-                ("standard_parking", "standard + parking"), ("standard", "standard"), ("parking", "parking"),
-                ("scouting", "scouting"), ("scouting_and_standard_parking", "scouting ∩ (standard + parking)"),
-                ("other", "calibration / monitoring")]
+TOTALS_SHOWN = [("all_datasets", "All datasets (written)"), ("physics", "All"),
+                ("standard_parking", "Standard + Parking"), ("scouting", "Scouting"), ("parking", "Parking"), ("standard", "Standard"),
+                ("scouting_and_standard_parking", r"Scouting $\cap$ Standard"),
+                ("other", "Calibration / Monitoring")]
 
 
 def fig_rate_budget(res):
     """Output totals as horizontal bars (an event counts once per total, overlaps removed)."""
+
     totals = res.summary["totals"]
     items = [(label, totals[key]) for key, label in TOTALS_SHOWN if key in totals]
-    colours = {"standard": CATEGORY_COLORS["standard"], "parking": CATEGORY_COLORS["parking"],
-               "scouting": CATEGORY_COLORS["scouting"], "calibration / monitoring": CATEGORY_COLORS["other"]}
-    fig, ax = plt.subplots(figsize=(8.5, 0.42 * len(items) + 1.5))
+    colours = {"Standard": CATEGORY_COLORS["standard"], "Parking": CATEGORY_COLORS["parking"],
+               "Scouting": CATEGORY_COLORS["scouting"], "Calibration / Monitoring": CATEGORY_COLORS["other"],
+               "All": CATEGORY_COLORS["all"]}
+    
+    fig, ax = plt.subplots(figsize=(12, 1. * len(items) + 1.5))
     y = np.arange(len(items))[::-1]
-    vals = [t["rate_hz"] for _, t in items]
+    vals = [t["rate_hz"] / 1000 for _, t in items]        # kHz
     # combined totals in neutral ink, single categories in their colours
     ax.barh(y, vals, height=0.62, color=[colours.get(lbl, INK2) for lbl, _ in items], edgecolor=SURFACE, lw=1)
-    for yi, (lbl, t) in zip(y, items):
-        ax.text(t["rate_hz"] + max(vals) * 0.01, yi, f"{fmt_rate(t['rate_hz'])} Hz  ({fmt_pct(t['fraction_of_input'])} of input)",
-                va="center", fontsize=8, color=INK2)
+    for yi, v in zip(y, vals):
+        ax.text(v + max(vals) * 0.01, yi, f"{v:.2f} kHz", va="center", fontsize=15)
     ax.set_yticks(y, [lbl for lbl, _ in items])
-    ax.set_xlim(0, max(vals) * 1.32)
-    ax.set_xlabel("rate [Hz]")
+    ax.set_xlim(0, max(vals) * 1.2)
+    ax.set_xlabel("Rate [kHz]")
     ax.grid(axis="x")
     ax.set_axisbelow(True)
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", length=0)
-    _thousands(ax)
+    ax.tick_params(axis="y", which="both", length=0)
     inp = totals["input"]
-    top = _header(fig, "Output rates by category", [res.context(), f"HLT input (L1 accept) rate: "
-                  f"{fmt_rate_err(inp['rate_hz'], inp['rate_err_hz'])} Hz; each event counts once per bar"])
-    fig.tight_layout(rect=(0, 0, 1, top))
+    scale, unit = next(((s, u) for s, u in ((1e6, "MHz"), (1e3, "kHz")) if inp["rate_hz"] >= s), (1, "Hz"))
+    ax.text(0.97, 0.05, "\n".join([
+        res.context(),
+        f"Generated rate (no trigger): {fmt_rate_err(inp['rate_hz'] / scale, inp['rate_err_hz'] / scale)} {unit}"]),
+        transform=ax.transAxes, ha="right", va="bottom", fontsize=15, linespacing=1.4,
+        bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 2})
+    fig.tight_layout()
     return fig
 
 
@@ -652,7 +644,7 @@ def _safe(name):
 
 def make_all(results_dir, out_dir, top=10, paths=None, formats=("png", "pdf"), partner_categories=WRITTEN):
     """Write every figure; returns the list of written base names."""
-    _style()
+
     res = Results(results_dir)
     os.makedirs(out_dir, exist_ok=True)
     written = []

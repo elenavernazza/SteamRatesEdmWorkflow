@@ -8,6 +8,8 @@ Reads only ``WORKDIR/results/`` (the JSON files written by ``merge``) and writes
     rate_budget              output totals (standard, parking, scouting, ...) and the HLT input rate
     top_hlt_paths            table: the HLT paths with the highest rates
     top_l1_seeds             table: the L1 seeds with the highest rates
+    top_hlt_paths_bars       bars: the same HLT paths, coloured by category
+    top_l1_seeds_bars        bars: the same L1 seeds
     top_datasets             table: datasets (split copies combined), with pure rates
     top_streams              table: streams (split copies combined)
     datasets_pure_shared     bars: pure and shared part of the standard + parking datasets
@@ -239,16 +241,22 @@ def _short(name, n=45):
 
 
 # ---- tables ---------------------------------------------------------------------------------------------
-def fig_top_paths(res, kind="hlt", n=10):
-    """Table of the ``n`` HLT paths (kind "hlt") or L1 seeds (kind "l1") with the highest rates.
-    Dataset_ bits and excluded paths that fire in (nearly) every event are left out."""
+def _top_records(res, kind, n):
+    """The ``n`` HLT paths ("hlt") or L1 seeds ("l1") with the highest rates, and the names left out
+    because they fire in (nearly) every event."""
     recs = res.records("paths_hlt" if kind == "hlt" else "paths_l1")
     if kind == "hlt":
         recs = [r for r in recs if r.get("kind", "hlt") == "hlt"]
     else:
         recs = [r for r in recs if r.get("seed", True)]
     hidden = [r["name"] for r in recs if res.saturated(r)]
-    recs = sorted((r for r in recs if not res.saturated(r)), key=lambda r: -r["rate_hz"])[:n]
+    return sorted((r for r in recs if not res.saturated(r)), key=lambda r: -r["rate_hz"])[:n], hidden
+
+
+def fig_top_paths(res, kind="hlt", n=10):
+    """Table of the ``n`` HLT paths (kind "hlt") or L1 seeds (kind "l1") with the highest rates.
+    Dataset_ bits and excluded paths that fire in (nearly) every event are left out."""
+    recs, hidden = _top_records(res, kind, n)
     if kind == "hlt":
         cols = [("#", 0.35, "r"), ("HLT path", 3.9, "l"), ("category", 1.15, "l"), ("rate [Hz]", 1.45, "r"),
                 ("pure [Hz]", 1.15, "r"), ("PS", 0.55, "r"), ("datasets", 2.6, "l")]
@@ -330,6 +338,45 @@ def fig_rate_budget(res):
         transform=ax.transAxes, ha="right", va="bottom", fontsize=15, linespacing=1.4,
         bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 2})
     fig.tight_layout()
+    return fig
+
+
+def fig_top_paths_bars(res, kind="hlt", n=10):
+    """Bars: the ``n`` HLT paths (kind "hlt", coloured by category) or L1 seeds (kind "l1") with the
+    highest rates, the same selection as the table of ``fig_top_paths``."""
+    recs = [r for r in _top_records(res, kind, n)[0] if r["rate_hz"] > 0]
+    if not recs:
+        return None
+    cats = [r.get("category") if kind == "hlt" else None for r in recs]
+    vals = [r["rate_hz"] / 1000 for r in recs]            # kHz
+    y = np.arange(len(recs))[::-1]
+    fig, ax = plt.subplots(figsize=(14, 0.55 * len(recs) + 2))
+    ax.barh(y, vals, height=0.62, color=[CATEGORY_COLORS.get(c, MUTED) if c else BLUE_DARK for c in cats],
+            edgecolor=SURFACE, lw=1)
+    for yi, v, r in zip(y, vals, recs):
+        ax.text(v + max(vals) * 0.01, yi, f"{v:.2f} kHz" if v >= 1 else f"{fmt_rate(r['rate_hz'])} Hz",
+                va="center", fontsize=15)
+    ax.set_yticks(y, [_short(r["name"]) for r in recs], fontsize=16)
+    ax.set_ylim(-0.6, len(recs) - 0.4)
+    ax.set_xlim(0, max(vals) * 1.2)
+    ax.set_xlabel("Rate [kHz]")
+    ax.grid(axis="x")
+    ax.set_axisbelow(True)
+    ax.tick_params(axis="y", which="both", length=0)
+    fig.tight_layout()
+    # the bars get shorter downwards, so the lower right is free: categories at the bottom, text above
+    bottom = 0.05
+    shown = [c for c in CATEGORY_ORDER if c in cats]
+    if shown:
+        legend = ax.legend([Rectangle((0, 0), 1, 1, color=CATEGORY_COLORS[c]) for c in shown],
+                           [c.capitalize() for c in shown], loc="lower right", bbox_to_anchor=(0.98, 0.03),
+                           ncols=len(shown), fontsize=15, frameon=True, facecolor=SURFACE, edgecolor="none",
+                           framealpha=1)
+        fig.canvas.draw()                 # the legend has its final position only once drawn
+        bottom = legend.get_window_extent().transformed(ax.transAxes.inverted()).y1 + 0.01
+    ax.text(0.97, bottom, f"{res.context()}",
+            transform=ax.transAxes, ha="right", va="bottom", fontsize=15, linespacing=1.4,
+            bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 2})
     return fig
 
 
@@ -591,6 +638,8 @@ CAPTIONS = {
     "rate_budget": "Output rates by category. Each event counts once per bar (overlaps removed).",
     "top_hlt_paths": "HLT paths with the highest rates, with pure rates and the datasets they feed.",
     "top_l1_seeds": "L1 seeds with the highest rates; pure = no other L1 seed fired.",
+    "top_hlt_paths_bars": "Rates of the top HLT paths, coloured by category.",
+    "top_l1_seeds_bars": "Rates of the top L1 seeds.",
     "top_datasets": "Datasets (split copies combined) with the highest rates.",
     "top_streams": "Streams (split copies combined) with the highest rates.",
     "datasets_pure_shared": "Standard and parking datasets: the part of the rate no other standard/parking dataset takes.",
@@ -659,8 +708,10 @@ def make_all(results_dir, out_dir, top=10, paths=None, formats=("png", "pdf"), p
 
     save(fig_rate_budget(res), "rate_budget")
     save(fig_top_paths(res, "hlt", top), "top_hlt_paths")
+    save(fig_top_paths_bars(res, "hlt", top), "top_hlt_paths_bars")
     if res.has("paths_l1") and any(r.get("seed", True) for r in res.records("paths_l1")):
         save(fig_top_paths(res, "l1", top), "top_l1_seeds")
+        save(fig_top_paths_bars(res, "l1", top), "top_l1_seeds_bars")
     has_groups = res.has("datasets") and bool(res.records("datasets"))
     if has_groups:
         save(fig_top_groups(res, "datasets", top), "top_datasets")
@@ -687,7 +738,7 @@ def main(argv=None):
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1])
     p.add_argument("workdir", help="work dir (uses WORKDIR/results) or a results directory")
     p.add_argument("-o", "--output", help="output directory (default: WORKDIR/plots)")
-    p.add_argument("--top", type=int, default=10, help="rows of the top-N tables and partners (default: 10)")
+    p.add_argument("--top", type=int, default=10, help="entries of the top-N tables, bars and partners (default: 10)")
     p.add_argument("--path", action="append", help="HLT path for the partner figures (repeatable; default: "
                    "a standard path with many strong overlaps)")
     p.add_argument("--all-partners", action="store_true", help="partner figures: all HLT paths, also those in "

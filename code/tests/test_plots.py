@@ -21,7 +21,7 @@ def test_plots_smoke(catalog_dir, write_config, tmp_path):
     write_results(merge(wd.path), wd.p("results"))
     out = str(tmp_path / "plots")
     written = plots.make_all(wd.p("results"), out, top=5, paths=["HLT_A"], formats=("png",))
-    for name in ("rate_budget", "top_hlt_paths", "top_datasets", "top_streams", "overlap_streams",
+    for name in ("rate_budget", "top_hlt_paths", "top_hlt_paths_bars", "top_datasets", "top_streams", "overlap_streams",
                  "partners_HLT_A", "matrix_HLT_A"):
         assert name in written and os.path.getsize(os.path.join(out, name + ".png")) > 1000
     assert os.path.exists(os.path.join(out, "index.html"))

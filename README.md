@@ -249,7 +249,7 @@ inputFile=$(sed -n "$((JOB + 1))p" "$FILELIST")
 echo "Job $JOB, input file: $inputFile"
 
 cmsDriver.py step2 --processName=HLTX -n -1 --nThreads 4 \
-    -s L1TrackTrigger,L1,L1P2GT:v0p0_2026,HLT:@relvalRun4,VALIDATION:@hltValidation,NANO:@Phase2HLTVal+@Phase2L1DPG \
+    -s L1TrackTrigger,L1,L1P2GT,HLT:@relvalRun4,NANO:@Phase2HLT+@Phase2L1DPG \
     --procModifiers nano_l1_hlt \
     --conditions auto:phase2_realistic_T35 \
     --inputCommands='keep *, drop *_hlt*_*_HLT' \
